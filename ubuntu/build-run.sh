@@ -34,7 +34,9 @@ case "${1:-help}" in
       --build-arg K9AIF_LATEST="$LATEST" . ;;
   start)
     [[ -f "$ENV_FILE" ]] || { echo "Error: $ENV_FILE not found. Copy .env.example to .env."; exit 1; }
-    sudo mkdir -p "$RUNTIME_HOST_DIR/update" && sudo chown -R 1001:0 "$RUNTIME_HOST_DIR"
+    # sudo only when there is something to do: create if missing, chown if anything is not UID 1001's
+    [ -d "$RUNTIME_HOST_DIR/update" ] || sudo mkdir -p "$RUNTIME_HOST_DIR/update"
+    [ -z "$(find "$RUNTIME_HOST_DIR" ! -uid 1001 -print -quit 2>/dev/null)" ] || sudo chown -R 1001:0 "$RUNTIME_HOST_DIR"
     sudo podman rm -f "$CONTAINER" >/dev/null 2>&1 || true
     sudo podman run -d --name "$CONTAINER" --restart=always -p "$PORT:8115" \
       --env-file "$ENV_FILE" -v "$RUNTIME_HOST_DIR:/app/runtime:Z" "$IMAGE"
